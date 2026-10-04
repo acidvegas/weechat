@@ -19,7 +19,9 @@ renew_relay_certificate() {
 	chown -R $WEECHAT_USER:$WEECHAT_USER $DEPLOYMENT_DIR/data/tls/relay.pem && chmod 400 $DEPLOYMENT_DIR/data/tls/relay.pem
 
 	# Tell weechat to use the new certificate
-	printf '%b' '*/relay tlscertkey\n' > $DEPLOYMENT_DIR/data/weechat_fifo &
+	for fifo in $DEPLOYMENT_DIR/data/weechat_fifo_*; do
+		[ -p "$fifo" ] && timeout 5 sh -c "printf '%b' '*/relay tlscertkey\n' > $fifo"
+	done
 }
 
 setup_root() {
@@ -64,9 +66,6 @@ setup_weechat() {
 	# Create the persistent data directory structure for weechat
 	mkdir -p $DEPLOYMENT_DIR/data/{python,perl}/autoload
 	mkdir -p $DEPLOYMENT_DIR/data/{logs,tls}
-
-	# Create the FIFO pipe for weechat
-	[ -p $DEPLOYMENT_DIR/data/weechat_fifo ] || mkfifo $DEPLOYMENT_DIR/data/weechat_fifo
 
 	# Copy scripts and config into the data directory
 	cp -f $DEPLOYMENT_DIR/assets/alias.conf          $DEPLOYMENT_DIR/data/alias.conf
